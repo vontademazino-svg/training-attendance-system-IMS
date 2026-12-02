@@ -101,14 +101,16 @@ function selectedSession() {
     return currentSessions.find(function(s) { return s.id === selectedSessionId; }) || null;
 }
 
-// Can this activity still be edited? (only while planned; admins always)
+// Can this activity still be edited? (operators and up; only while
+// planned; admins always)
 function canEditActivity(session) {
-    return session.workflow_status === "planned" || isAdmin;
+    return can("write") && (session.workflow_status === "planned" || isAdmin);
 }
 
-// Can attendance still change? (not once approved; admins always)
+// Can attendance still change? (operators and up; not once approved;
+// admins always)
 function attendanceOpen(session) {
-    return session.workflow_status !== "approved" || isAdmin;
+    return can("write") && (session.workflow_status !== "approved" || isAdmin);
 }
 
 function activityPlace(session) {
@@ -496,7 +498,7 @@ function drawDetail() {
     // Buttons for the next step, depending on status and role
     workflowActions.innerHTML = "";
 
-    if (s.workflow_status === "planned") {
+    if (s.workflow_status === "planned" && can("write")) {
         workflowActions.appendChild(makeButton(t("submitAction"), function() {
             workflowStep("submit_activity", s, t("submittedMsg"));
         }, "strong"));

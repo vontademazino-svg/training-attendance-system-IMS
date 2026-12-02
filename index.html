@@ -44,7 +44,7 @@
         <button type="button" data-view="activities" data-i18n="navActivities">Actividades</button>
         <button type="button" data-view="projects" data-i18n="navProjects">Projectos</button>
         <button type="button" data-view="setup" data-i18n="navSetup" data-needs="setup">Configuração</button>
-        <button type="button" data-view="staff" data-i18n="navStaff" data-needs="staff">Pessoal</button>
+        <button type="button" data-view="staff" data-i18n="navStaff" data-needs="staff">Acessos</button>
         <button type="button" data-view="audit" data-i18n="navAudit" data-needs="audit">Auditoria</button>
     </nav>
 
@@ -272,6 +272,7 @@
                         <p class="message" id="attendanceMessage" role="status"></p>
                     </form>
 
+                    <p class="hint read-only-note" data-i18n="readOnlyNote">O seu nível é Leitor: pode ver todos os dados, mas não alterar.</p>
                     <p class="card-note" data-i18n="appNote">Dados protegidos por login e RLS no Supabase.</p>
                 </div>
 
@@ -508,11 +509,20 @@
 
         <!-- ============ 5. STAFF (administrators) ============ -->
         <section class="view" id="view-staff" hidden>
-            <h2 class="view-title" data-i18n="navStaff">Pessoal</h2>
-            <p class="hint" data-i18n="staffIntro">Aprove contas novas e defina o papel de cada pessoa.</p>
+            <h2 class="view-title" data-i18n="navStaff">Gestão de acessos</h2>
+            <p class="hint" data-i18n="staffIntro">Dê a cada pessoa um nível de acesso e um departamento.</p>
+
+            <label for="accessSearch" class="sr-only" data-i18n="accessSearch">Procurar pessoa</label>
+            <input type="search" id="accessSearch" class="access-search" data-i18n-placeholder="accessSearch">
+
             <p class="message" id="staffMessage" role="status"></p>
             <div id="staffList" class="list"></div>
-            <dl class="role-help" id="roleHelp"></dl>
+
+            <h3 class="sub-title" data-i18n="levelsTitle">O que cada nível pode fazer</h3>
+            <div class="role-help" id="roleHelp"></div>
+
+            <h3 class="sub-title" data-i18n="accessHistoryTitle">Histórico de acessos</h3>
+            <div id="accessHistory" class="list"></div>
         </section>
 
 

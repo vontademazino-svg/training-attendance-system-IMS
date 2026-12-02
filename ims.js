@@ -1,11 +1,10 @@
 // =====================================================================
 // Part 3 of 3: DASHBOARD, PROJECTS, SETUP (departments and locations),
-// STAFF (roles and approval) and AUDIT LOG.
+// ACCESS MANAGEMENT (levels) and AUDIT LOG.
 // =====================================================================
 
 const PROJECT_STATUSES = ["planned", "active", "completed", "cancelled"];
 const LOCATION_LEVELS = ["province", "district", "community"];
-const ROLES = ["field_officer", "department_head", "finance", "leadership", "im_team"];
 const AUDIT_TABLES = ["training_sessions", "attendance_records", "session_files",
                       "projects", "departments", "locations", "staff_profiles"];
 
@@ -537,76 +536,145 @@ viewLoaders.setup = loadLookups;
 
 
 // =====================================================================
-// 4. STAFF: approval, role, department, administrator (admins only)
-//    (RPC: get_staff_admin, save_staff_profile)
+// 4. ACCESS MANAGEMENT (administrators only)
+//    Give each person an access level, a department, and see who
+//    changed what. The database checks every rule again.
+//    (RPC: get_access_admin, set_access_level, get_access_history)
 // =====================================================================
 
 const staffList = byId("staffList");
 const staffMessage = byId("staffMessage");
 const roleHelp = byId("roleHelp");
+const accessSearch = byId("accessSearch");
+const accessHistory = byId("accessHistory");
 
 let staffRows = [];
+let historyRows = [];
+
+// What each level may do (the same lists as ims_roles in the database)
+const LEVEL_RIGHTS = {
+    viewer:        ["rightView"],
+    operator:      ["rightView", "rightRecord"],
+    manager:       ["rightView", "rightRecord", "rightReview", "rightProjects"],
+    administrator: ["rightView", "rightRecord", "rightReview", "rightProjects", "rightAdmin"]
+};
 
 async function loadStaff() {
-    const { data, error } = await supabaseClient.rpc("get_staff_admin");
-    if (error) {
-        showError(staffMessage, error);
+    const [people, history] = await Promise.all([
+        supabaseClient.rpc("get_access_admin"),
+        supabaseClient.rpc("get_access_history", { p_limit: 50 })
+    ]);
+    if (people.error) {
+        showError(staffMessage, people.error);
         return;
     }
-    staffRows = data;
+    staffRows = people.data || [];
+    historyRows = history.error ? [] : (history.data || []);
     drawStaff();
+}
+
+function levelName(code) {
+    return code ? t("level_" + code) : t("levelNone");
+}
+
+function drawLevelHelp() {
+    roleHelp.innerHTML = "";
+    const table = document.createElement("table");
+    table.className = "rights-table";
+    const head = document.createElement("tr");
+    head.appendChild(makeText("th", "", ""));
+    ACCESS_LEVELS.forEach(function(level) {
+        head.appendChild(makeText("th", "", t("level_" + level)));
+    });
+    table.appendChild(head);
+    ["rightView", "rightRecord", "rightReview", "rightProjects", "rightAdmin"].forEach(function(right) {
+        const row = document.createElement("tr");
+        row.appendChild(makeText("th", "", t(right)));
+        ACCESS_LEVELS.forEach(function(level) {
+            const yes = LEVEL_RIGHTS[level].indexOf(right) !== -1;
+            const cell = makeText("td", yes ? "yes" : "no", yes ? "✓" : "—");
+            cell.setAttribute("aria-label", yes ? t("yes") : t("no"));
+            row.appendChild(cell);
+        });
+        table.appendChild(row);
+    });
+    roleHelp.appendChild(table);
+}
+
+function drawHistory() {
+    accessHistory.innerHTML = "";
+    if (!historyRows.length) {
+        accessHistory.appendChild(makeText("p", "hint", t("accessHistoryEmpty")));
+        return;
+    }
+    historyRows.forEach(function(h) {
+        const item = document.createElement("div");
+        item.className = "item";
+        const main = document.createElement("div");
+        main.className = "item-main";
+        main.appendChild(makeText("p", "item-title",
+            (h.target || "?") + ": " + levelName(h.old_level) + " → " + levelName(h.new_level)));
+        main.appendChild(makeText("p", "item-sub",
+            t("event_" + h.event) + (h.reason && h.reason !== "-" ? " · " + h.reason : "")));
+        main.appendChild(makeText("p", "item-meta",
+            fill("changedBy", { name: h.actor || "?", time: formatTime(h.at) })));
+        item.appendChild(main);
+        accessHistory.appendChild(item);
+    });
 }
 
 function drawStaff() {
 
     staffList.innerHTML = "";
+    drawLevelHelp();
+    drawHistory();
 
-    roleHelp.innerHTML = "";
-    ROLES.forEach(function(role) {
-        roleHelp.appendChild(makeText("dt", "", t("role_" + role)));
-        roleHelp.appendChild(makeText("dd", "", t("roleHelp_" + role)));
-    });
+    const search = (accessSearch.value || "").trim().toLowerCase();
 
     staffRows.forEach(function(s) {
 
+        const name = s.display_name || s.email;
+        if (search && (name + " " + s.email).toLowerCase().indexOf(search) === -1) {
+            return;
+        }
+
         const item = document.createElement("div");
-        item.className = "item staff-row" + (s.approved ? "" : " waiting");
+        item.className = "item staff-row" + (s.access_level ? "" : " waiting");
 
         const main = document.createElement("div");
         main.className = "item-main";
-        const title = makeText("p", "item-title", s.display_name || s.email);
-        if (!s.approved) {
+        const title = makeText("p", "item-title", name);
+        if (!s.access_level) {
             title.appendChild(makeText("span", "wf-badge wf-submitted", t("waitingApproval")));
+        }
+        if (s.is_owner) {
+            title.appendChild(makeText("span", "wf-badge wf-approved", t("ownerBadge")));
+        }
+        if (s.is_me) {
+            title.appendChild(makeText("span", "wf-badge wf-planned", t("meBadge")));
         }
         main.appendChild(title);
         main.appendChild(makeText("p", "item-sub", s.email + " · " + formatTime(s.created_at)));
+        if (s.last_changed_at) {
+            main.appendChild(makeText("p", "item-meta",
+                fill("changedBy", { name: s.last_changed_by || "?", time: formatTime(s.last_changed_at) })));
+        }
         item.appendChild(main);
 
         const controls = document.createElement("div");
         controls.className = "staff-controls";
 
-        function check(labelKey, value) {
-            const label = document.createElement("label");
-            label.className = "check";
-            const box = document.createElement("input");
-            box.type = "checkbox";
-            box.checked = value;
-            label.appendChild(box);
-            label.appendChild(makeText("span", "", " " + t(labelKey)));
-            controls.appendChild(label);
-            return box;
-        }
-
-        const approvedBox = check("approvedLabel", s.approved);
-
-        const roleSelect = document.createElement("select");
-        fillSelect(roleSelect, ROLES, {
+        // Level: no access, viewer, operator, manager, administrator
+        const levelSelect = document.createElement("select");
+        fillSelect(levelSelect, [""].concat(ACCESS_LEVELS), {
             value: function(k) { return k; },
-            label: function(k) { return t("role_" + k); }
+            label: function(k) { return levelName(k); }
         });
-        roleSelect.value = s.role;
-        roleSelect.setAttribute("aria-label", t("roleLabel"));
-        controls.appendChild(roleSelect);
+        levelSelect.value = s.access_level || "";
+        levelSelect.setAttribute("aria-label", t("levelLabel"));
+        // You cannot change your own level, and the System Owner stays administrator
+        levelSelect.disabled = s.is_me || s.is_owner;
+        controls.appendChild(levelSelect);
 
         const deptSelect = document.createElement("select");
         fillDepartmentSelect(deptSelect);
@@ -614,15 +682,37 @@ function drawStaff() {
         deptSelect.setAttribute("aria-label", t("department"));
         controls.appendChild(deptSelect);
 
-        const adminBox = check("adminBadge", s.is_admin);
+        // A reason is needed when an existing level changes
+        const reason = document.createElement("input");
+        reason.type = "text";
+        reason.className = "reason";
+        reason.maxLength = 300;
+        reason.placeholder = t("reasonPlaceholder");
+        reason.setAttribute("aria-label", t("reasonPlaceholder"));
+        reason.hidden = true;
+        levelSelect.addEventListener("change", function() {
+            reason.hidden = !s.access_level || levelSelect.value === s.access_level;
+            if (!reason.hidden) {
+                reason.focus();
+            }
+        });
+        controls.appendChild(reason);
 
         controls.appendChild(makeButton(t("save"), async function() {
-            const { error } = await supabaseClient.rpc("save_staff_profile", {
+            const newLevel = levelSelect.value || null;
+            if (s.access_level && newLevel !== s.access_level && !reason.value.trim()) {
+                showMessage(staffMessage, t("reasonNeeded"), "error");
+                reason.focus();
+                return;
+            }
+            if (s.access_level && !newLevel && !window.confirm(fill("confirmRemove", { name: name }))) {
+                return;
+            }
+            const { error } = await supabaseClient.rpc("set_access_level", {
                 p_id: s.id,
-                p_approved: approvedBox.checked,
-                p_role: roleSelect.value,
+                p_level: newLevel,
                 p_department_id: numberOrNull(deptSelect.value),
-                p_is_admin: adminBox.checked
+                p_reason: reason.value.trim() || null
             });
             if (error) {
                 showError(staffMessage, error);
@@ -630,13 +720,19 @@ function drawStaff() {
             }
             await loadStaff();
             await loadLookups();
-            showMessage(staffMessage, fill("staffSaved", { name: s.display_name || s.email }), "success");
+            showMessage(staffMessage, fill("staffSaved", { name: name }), "success");
         }, "strong"));
 
         item.appendChild(controls);
         staffList.appendChild(item);
     });
 }
+
+accessSearch.addEventListener("input", function() {
+    if (staffRows.length) {
+        drawStaff();
+    }
+});
 
 viewLoaders.staff = loadStaff;
 languageHooks.push(function() {
@@ -736,6 +832,7 @@ languageHooks.push(function() {
 signOutHooks.push(function() {
     dashboardData = null;
     staffRows = [];
+    historyRows = [];
     auditRows = [];
     lookups.departments = [];
     lookups.locations = [];

@@ -1283,10 +1283,9 @@ label.check input {
 }
 
 .role-help {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 6px 16px;
-    margin-top: 30px;
+    display: block;
+    overflow-x: auto;
+    margin-top: 0;
     padding: 18px 20px;
     background-color: #e9eef5;
     font-size: 14px;
@@ -1394,4 +1393,81 @@ input[type="date"] {
     font-size: 20px;
     font-weight: 900;
     color: var(--ink);
+}
+
+
+/* ---------- Access management (administrators) ---------- */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.access-search {
+    max-width: 360px;
+    margin-bottom: 14px;
+}
+
+.sub-title {
+    margin: 34px 0 12px;
+    font-family: var(--serif);
+    font-size: 18px;
+    color: var(--navy);
+}
+
+.staff-controls input.reason {
+    width: 240px;
+    max-width: 100%;
+    padding: 7px 8px;
+    font-size: 14px;
+}
+
+.staff-controls select:disabled {
+    background-color: #eef1f5;
+    color: var(--ink-soft);
+}
+
+.role-help .rights-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.rights-table th,
+.rights-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--line);
+    text-align: center;
+}
+
+.rights-table tr > th:first-child {
+    text-align: left;
+    font-weight: 400;
+}
+
+.rights-table td.yes {
+    color: var(--present);
+    font-weight: 700;
+}
+
+.rights-table td.no {
+    color: #a3adbb;
+}
+
+/* ---------- Viewers: read only ---------- */
+.read-only-note {
+    display: none;
+}
+
+body.read-only .read-only-note {
+    display: block;
+}
+
+body.read-only #sessionForm,
+body.read-only #attendanceForm,
+body.read-only .work-grid .tabs,
+body.read-only #uploadForm {
+    display: none !important;
 }

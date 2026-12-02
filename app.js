@@ -50,7 +50,7 @@ const resetMessage = byId("resetMessage");
 
 // ---------- Who is signed in ----------
 
-let currentProfile = null;     // { display_name, role, is_admin, department_id, ... }
+let currentProfile = null;     // { display_name, access_level, is_admin, department_id, ... }
 let isAdmin = false;           // administrators can do everything
 let recoveryMode = false;      // true after clicking the link in a reset email
 let currentView = null;
@@ -75,23 +75,31 @@ const signOutHooks = [];
 
 
 // =====================================================================
-// ROLES — what each person may do. The DATABASE checks the same rules;
-// these only decide which buttons to show.
+// ACCESS LEVELS — what each person may do. The DATABASE checks the same
+// rules (functions can_do / is_admin); these only decide what to show.
+//   viewer        – sees everything, changes nothing
+//   operator      – + records activities, attendance and files; submits
+//   manager       – + verifies, approves, sends back; projects; audit log
+//   administrator – + reopens, archives, setup, access management
 // =====================================================================
 
-function hasRole(roles) {
-    return isAdmin || (currentProfile !== null && roles.indexOf(currentProfile.role) !== -1);
+const ACCESS_LEVELS = ["viewer", "operator", "manager", "administrator"];
+
+function levelRank() {
+    const level = currentProfile ? currentProfile.access_level : null;
+    return ACCESS_LEVELS.indexOf(level);       // -1 = no access
 }
 
 function can(action) {
     switch (action) {
-        case "verify":   return hasRole(["department_head", "im_team"]);
-        case "approve":  return hasRole(["leadership", "im_team"]);
-        case "return":   return hasRole(["department_head", "leadership", "im_team"]);
-        case "projects": return hasRole(["department_head", "leadership", "im_team"]);
-        case "setup":    return hasRole(["im_team"]);
-        case "audit":    return hasRole(["leadership", "im_team"]);
-        case "staff":    return isAdmin;
+        case "write":    return levelRank() >= 1;
+        case "verify":
+        case "approve":
+        case "return":
+        case "projects":
+        case "audit":    return levelRank() >= 2;
+        case "setup":
+        case "staff":    return levelRank() >= 3;
         default:         return false;
     }
 }
@@ -142,6 +150,10 @@ function setLanguage(language) {
         element.textContent = t(element.dataset.i18n);
     });
 
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(function(element) {
+        element.placeholder = t(element.dataset.i18nPlaceholder);
+    });
+
     document.querySelectorAll("[data-lang]").forEach(function(button) {
         button.classList.toggle("active", button.dataset.lang === language);
     });
@@ -156,7 +168,7 @@ function setLanguage(language) {
     });
 
     if (currentProfile) {
-        userRole.textContent = t("role_" + currentProfile.role);
+        userRole.textContent = t("level_" + currentProfile.access_level);
     }
 
     lookupHooks.forEach(function(hook) { hook(); });
@@ -469,7 +481,7 @@ async function showScreenFor(session) {
 
     resetForm.hidden = true;
 
-    // RPC: get_my_profile → name, approved, admin, role, department
+    // RPC: get_my_profile → name, approved, admin, access level, department
     const { data, error } = await supabaseClient.rpc("get_my_profile");
 
     const profile = (data && data[0]) || { display_name: "", approved: false };
@@ -478,7 +490,7 @@ async function showScreenFor(session) {
     userBar.hidden = false;
     authArea.hidden = true;
 
-    if (error || !profile.approved) {
+    if (error || !profile.approved || !profile.access_level) {
         currentProfile = null;
         isAdmin = false;
         heroArea.hidden = false;
@@ -492,7 +504,10 @@ async function showScreenFor(session) {
     currentProfile = profile;
     isAdmin = profile.is_admin === true;
     adminBadge.hidden = !isAdmin;
-    userRole.textContent = t("role_" + profile.role);
+    userRole.textContent = t("level_" + profile.access_level);
+
+    // Viewers only read: forms and edit buttons are hidden
+    document.body.classList.toggle("read-only", !can("write"));
 
     heroArea.hidden = true;
     pendingArea.hidden = true;
