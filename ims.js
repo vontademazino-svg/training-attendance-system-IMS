@@ -650,6 +650,9 @@ function drawStaff() {
         if (s.is_owner) {
             title.appendChild(makeText("span", "wf-badge wf-approved", t("ownerBadge")));
         }
+        if (s.is_portal_owner) {
+            title.appendChild(makeText("span", "wf-badge wf-verified", t("portalOwnerBadge")));
+        }
         if (s.is_me) {
             title.appendChild(makeText("span", "wf-badge wf-planned", t("meBadge")));
         }
@@ -672,8 +675,9 @@ function drawStaff() {
         });
         levelSelect.value = s.access_level || "";
         levelSelect.setAttribute("aria-label", t("levelLabel"));
-        // You cannot change your own level, and the System Owner stays administrator
-        levelSelect.disabled = s.is_me || s.is_owner;
+        // You cannot change your own level; the System Owner and the
+        // Portal Owner always stay administrator
+        levelSelect.disabled = s.is_me || s.is_owner || s.is_portal_owner;
         controls.appendChild(levelSelect);
 
         const deptSelect = document.createElement("select");
