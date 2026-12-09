@@ -16,6 +16,10 @@
     <!-- Top bar -->
     <header class="topbar">
         <div class="topbar-left">
+            <button type="button" class="menu-button" id="menuButton" aria-controls="mainNav" aria-expanded="false" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                <span class="sr-only" data-i18n="menu">Menu</span>
+            </button>
             <img src="logo.png" class="brand-logo" alt="Tzu Chi Moçambique">
             <span class="brand-name" data-i18n="org">Fundação Tzu Chi Moçambique</span>
             <span data-i18n="dept">Gestão de Informação</span>
@@ -38,15 +42,29 @@
         </div>
     </header>
 
-    <!-- Main menu: only for approved staff -->
+    <!-- Main menu (sidebar): only for approved staff -->
     <nav class="mainnav" id="mainNav" hidden>
-        <button type="button" data-view="dashboard" data-i18n="navDashboard">Painel</button>
-        <button type="button" data-view="activities" data-i18n="navActivities">Actividades</button>
-        <button type="button" data-view="projects" data-i18n="navProjects">Projectos</button>
-        <button type="button" data-view="setup" data-i18n="navSetup" data-needs="setup">Configuração</button>
-        <button type="button" data-view="staff" data-i18n="navStaff" data-needs="staff">Acessos</button>
-        <button type="button" data-view="audit" data-i18n="navAudit" data-needs="audit">Auditoria</button>
+        <div class="nav-brand">
+            <img src="logo.png" alt="">
+            <div>
+                <strong data-i18n="org">Fundação Tzu Chi Moçambique</strong>
+                <span data-i18n="dept">Gestão de Informação</span>
+            </div>
+        </div>
+
+        <p class="nav-group" data-i18n="navGroupMain">GERAL</p>
+        <button type="button" data-view="dashboard"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span data-i18n="navDashboard">Painel</span></button>
+        <button type="button" data-view="activities"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg><span data-i18n="navActivities">Actividades</span></button>
+        <button type="button" data-view="projects"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg><span data-i18n="navProjects">Projectos</span></button>
+
+        <p class="nav-group" id="navGroupAdmin" data-i18n="navGroupAdmin">ADMINISTRAÇÃO</p>
+        <button type="button" data-view="setup" data-needs="setup"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span data-i18n="navSetup">Configuração</span></button>
+        <button type="button" data-view="staff" data-needs="staff"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span data-i18n="navStaff">Acessos</span></button>
+        <button type="button" data-view="audit" data-needs="audit"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span data-i18n="navAudit">Auditoria</span></button>
+
+        <p class="nav-foot" data-i18n="appNote">Dados protegidos por login e RLS no Supabase.</p>
     </nav>
+    <div class="nav-shade" id="navShade" hidden></div>
 
     <main class="page">
 
@@ -149,47 +167,90 @@
 
 
         <!-- ============ 1. DASHBOARD ============ -->
-        <section class="view" id="view-dashboard" hidden>
+        <section class="view dash" id="view-dashboard" hidden>
 
-            <div class="view-head">
-                <div>
-                    <h2 class="view-title" data-i18n="dashTitle">Painel</h2>
-                    <p class="hint" data-i18n="dashIntro">Resumo das actividades registadas.</p>
+            <!-- Welcome -->
+            <div class="dash-hero rise">
+                <div class="dash-hero-text">
+                    <p class="dash-date" id="dashDate"></p>
+                    <h2 class="view-title" id="dashWelcome">Bem-vindo</h2>
+                    <p class="hint" data-i18n="welcomeSub">Este é o resumo das actividades da Tzu Chi Moçambique.</p>
+                    <form class="filters dash-filters" id="dashFilters">
+                        <label><span data-i18n="from">De</span><input type="date" id="dashFrom"></label>
+                        <label><span data-i18n="to">Até</span><input type="date" id="dashTo"></label>
+                        <label><span data-i18n="department">Departamento</span>
+                            <select id="dashDepartment"></select></label>
+                    </form>
                 </div>
-                <form class="filters" id="dashFilters">
-                    <label><span data-i18n="from">De</span><input type="date" id="dashFrom"></label>
-                    <label><span data-i18n="to">Até</span><input type="date" id="dashTo"></label>
-                    <label><span data-i18n="department">Departamento</span>
-                        <select id="dashDepartment"></select></label>
-                </form>
+                <div class="dash-hero-art" id="dashArt" aria-hidden="true"></div>
             </div>
 
-            <div class="tiles" id="dashTiles"></div>
+            <!-- Quick actions -->
+            <div class="dash-card rise" style="--d: 1">
+                <h3 class="card-title" data-i18n="quickTitle">Acções rápidas</h3>
+                <div class="quick-row" id="dashQuick"></div>
+            </div>
 
-            <div class="dash-grid">
-                <div class="panel-box">
-                    <h4 data-i18n="dashByMonth">Actividades por mês</h4>
+            <!-- Overview figures -->
+            <div class="dash-card rise" style="--d: 2">
+                <h3 class="card-title" data-i18n="overviewTitle">Visão geral</h3>
+                <div class="stat-grid" id="dashTiles"></div>
+            </div>
+
+            <!-- Charts -->
+            <div class="dash-row">
+                <div class="dash-card rise wide" style="--d: 3">
+                    <h3 class="card-title" data-i18n="dashByMonth">Actividades por mês</h3>
                     <div id="dashByMonth" class="month-chart"></div>
                 </div>
-                <div class="panel-box">
-                    <h4 data-i18n="dashByStatus">Estado das actividades</h4>
-                    <div id="dashByStatus"></div>
+                <div class="dash-card rise" style="--d: 4">
+                    <h3 class="card-title" data-i18n="dashByStatus">Estado das actividades</h3>
+                    <div id="dashByStatus" class="donut-box"></div>
                 </div>
-                <div class="panel-box">
-                    <h4 data-i18n="dashByDepartment">Por departamento</h4>
+            </div>
+
+            <!-- Recent and waiting activities -->
+            <div class="dash-card rise" style="--d: 5">
+                <div class="card-head">
+                    <h3 class="card-title" data-i18n="recentTitle">Actividades</h3>
+                    <div class="seg" role="tablist">
+                        <button type="button" class="active" id="dashTabRecent" role="tab" aria-selected="true" data-i18n="tabRecent">Recentes</button>
+                        <button type="button" id="dashTabPending" role="tab" aria-selected="false">
+                            <span data-i18n="tabPending">À espera</span>
+                            <span class="seg-count" id="dashPendingCount"></span>
+                        </button>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table class="dash-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="colActivity">Actividade</th>
+                                <th data-i18n="colDate">Data</th>
+                                <th class="hide-sm" data-i18n="colDepartment">Departamento</th>
+                                <th data-i18n="colStatus">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashRecent"></tbody>
+                        <tbody id="dashPending" hidden></tbody>
+                    </table>
+                </div>
+                <button type="button" class="link see-all" id="dashSeeAll" data-i18n="seeAll">Ver todas as actividades</button>
+            </div>
+
+            <!-- Breakdowns -->
+            <div class="dash-row three">
+                <div class="dash-card rise" style="--d: 6">
+                    <h3 class="card-title" data-i18n="dashByDepartment">Por departamento</h3>
                     <div id="dashByDepartment"></div>
                 </div>
-                <div class="panel-box">
-                    <h4 data-i18n="dashByProvince">Por província</h4>
+                <div class="dash-card rise" style="--d: 7">
+                    <h3 class="card-title" data-i18n="dashByProvince">Por província</h3>
                     <div id="dashByProvince"></div>
                 </div>
-                <div class="panel-box">
-                    <h4 data-i18n="dashByType">Por tipo de actividade</h4>
+                <div class="dash-card rise" style="--d: 8">
+                    <h3 class="card-title" data-i18n="dashByType">Por tipo de actividade</h3>
                     <div id="dashByType"></div>
-                </div>
-                <div class="panel-box">
-                    <h4 data-i18n="dashPending">À espera de verificação ou aprovação</h4>
-                    <div id="dashPending" class="list"></div>
                 </div>
             </div>
         </section>
@@ -546,6 +607,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
     <script src="translations.js"></script>
+    <script src="icons.js"></script>
     <script src="app.js"></script>
     <script src="activities.js"></script>
     <script src="ims.js"></script>

@@ -370,6 +370,8 @@ function showView(name) {
     });
 
     pageMessage.textContent = "";
+    setNavOpen(false);
+    window.scrollTo(0, 0);
 
     if (viewLoaders[name]) {
         viewLoaders[name]();
@@ -382,8 +384,33 @@ mainNav.querySelectorAll("[data-view]").forEach(function(button) {
     });
 });
 
+// ---------- Sidebar: open and close on phones ----------
+const menuButton = byId("menuButton");
+const navShade = byId("navShade");
+
+function setNavOpen(open) {
+    document.body.classList.toggle("nav-open", open);
+    navShade.hidden = !open;
+    menuButton.setAttribute("aria-expanded", open ? "true" : "false");
+}
+
+menuButton.addEventListener("click", function() {
+    setNavOpen(!document.body.classList.contains("nav-open"));
+});
+navShade.addEventListener("click", function() {
+    setNavOpen(false);
+});
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape") {
+        setNavOpen(false);
+    }
+});
+
 function hideSystem() {
     mainNav.hidden = true;
+    menuButton.hidden = true;
+    document.body.classList.remove("app-on");
+    setNavOpen(false);
     document.querySelectorAll(".view").forEach(function(view) {
         view.hidden = true;
     });
@@ -517,6 +544,10 @@ async function showScreenFor(session) {
     mainNav.querySelectorAll("[data-needs]").forEach(function(button) {
         button.hidden = !can(button.dataset.needs);
     });
+    // The "Administration" heading only when one of its pages is allowed
+    byId("navGroupAdmin").hidden = !mainNav.querySelector("[data-needs]:not([hidden])");
+    menuButton.hidden = false;
+    document.body.classList.add("app-on");
 
     await loadLookups();
 
