@@ -1595,9 +1595,12 @@ body.app-on .mainnav button.active {
     color: rgba(255, 255, 255, 0.4);
 }
 
-body.app-on .topbar,
+body.app-on {
+    padding-left: var(--sidebar);
+}
+
 body.app-on .page {
-    margin-left: var(--sidebar);
+    max-width: 1320px;
 }
 
 body.app-on .topbar {
@@ -1666,9 +1669,8 @@ body.app-on .topbar-left > span {
         transform: translateX(0);
     }
 
-    body.app-on .topbar,
-    body.app-on .page {
-        margin-left: 0;
+    body.app-on {
+        padding-left: 0;
     }
 
     body.app-on .topbar {
@@ -2279,6 +2281,95 @@ body.app-on .topbar-left > span {
     .dash .bar-fill,
     .donut-arc,
     body.app-on .mainnav {
+        transition: none;
+    }
+}
+
+
+/* ---------- Sidebar collapse (computers only) ---------- */
+.nav-collapse {
+    margin-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 0 0 11px 11px !important;
+}
+
+body.app-on {
+    transition: padding-left 0.35s var(--ease);
+}
+
+body.app-on .mainnav {
+    transition: transform 0.35s var(--ease), width 0.35s var(--ease), padding 0.35s var(--ease);
+}
+
+.nav-collapse .nav-ico {
+    transition: transform 0.35s var(--ease);
+}
+
+@media (min-width: 901px) {
+    body.app-on.nav-collapsed {
+        --sidebar: 80px;
+    }
+
+    body.app-on.nav-collapsed .mainnav {
+        padding-left: 14px;
+        padding-right: 14px;
+        overflow-x: hidden;
+    }
+
+    body.app-on.nav-collapsed .mainnav button {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    body.app-on.nav-collapsed .mainnav button span,
+    body.app-on.nav-collapsed .nav-brand div,
+    body.app-on.nav-collapsed .nav-foot {
+        display: none;
+    }
+
+    body.app-on.nav-collapsed .nav-brand {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    body.app-on.nav-collapsed .nav-brand img {
+        width: 44px;
+        height: auto;
+    }
+
+    body.app-on.nav-collapsed .nav-brand + .nav-group {
+        display: none;
+    }
+
+    /* group titles become a thin line */
+    body.app-on.nav-collapsed .nav-group {
+        height: 1px;
+        margin: 14px 10px;
+        overflow: hidden;
+        color: transparent;
+        background-color: rgba(255, 255, 255, 0.14);
+    }
+
+    body.app-on.nav-collapsed .nav-collapse {
+        margin-top: auto;
+    }
+
+    body.app-on.nav-collapsed .nav-collapse .nav-ico {
+        transform: rotate(180deg);
+    }
+}
+
+@media (max-width: 900px) {
+    .nav-collapse {
+        display: none !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.app-on,
+    .nav-collapse .nav-ico {
         transition: none;
     }
 }

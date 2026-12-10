@@ -171,6 +171,12 @@ function setLanguage(language) {
         userRole.textContent = t("level_" + currentProfile.access_level);
     }
 
+    if (typeof navCollapse !== "undefined") {
+        navCollapse.querySelector("span").textContent =
+            t(document.body.classList.contains("nav-collapsed") ? "navShow" : "navHide");
+        updateNavTitles();
+    }
+
     lookupHooks.forEach(function(hook) { hook(); });
     languageHooks.forEach(function(hook) { hook(); });
 }
@@ -405,6 +411,40 @@ document.addEventListener("keydown", function(event) {
         setNavOpen(false);
     }
 });
+
+// ---------- Sidebar: shrink to icons only (computers), remembered ----------
+const navCollapse = byId("navCollapse");
+
+function setNavCollapsed(collapsed) {
+    document.body.classList.toggle("nav-collapsed", collapsed);
+    navCollapse.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    navCollapse.querySelector("span").textContent = t(collapsed ? "navShow" : "navHide");
+    try {
+        localStorage.setItem("navCollapsed", collapsed ? "1" : "0");
+    } catch (e) {}
+}
+
+// When the menu shows only icons, the name appears when you point at an icon
+function updateNavTitles() {
+    mainNav.querySelectorAll("button").forEach(function(button) {
+        const label = button.querySelector("span");
+        if (label) {
+            button.title = label.textContent;
+        }
+    });
+}
+
+navCollapse.addEventListener("click", function() {
+    setNavCollapsed(!document.body.classList.contains("nav-collapsed"));
+    updateNavTitles();
+});
+
+try {
+    if (localStorage.getItem("navCollapsed") === "1") {
+        document.body.classList.add("nav-collapsed");
+        navCollapse.setAttribute("aria-expanded", "false");
+    }
+} catch (e) {}
 
 function hideSystem() {
     mainNav.hidden = true;

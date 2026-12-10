@@ -324,7 +324,9 @@ const TRANSLATIONS = {
         colStatus: "Estado",
         seeAll: "Ver todas as actividades →",
         approvedChip: "{n}% aprovadas",
-        needsAction: "Requer acção"
+        needsAction: "Requer acção",
+        navHide: "Recolher menu",
+        navShow: "Mostrar menu"
     },
 
     en: {
@@ -644,7 +646,9 @@ const TRANSLATIONS = {
         colStatus: "Status",
         seeAll: "See all activities →",
         approvedChip: "{n}% approved",
-        needsAction: "Needs action"
+        needsAction: "Needs action",
+        navHide: "Collapse menu",
+        navShow: "Expand menu"
     },
 
     zh: {
@@ -964,7 +968,9 @@ const TRANSLATIONS = {
         colStatus: "狀態",
         seeAll: "查看全部活動 →",
         approvedChip: "核准率 {n}%",
-        needsAction: "需要處理"
+        needsAction: "需要處理",
+        navHide: "收合選單",
+        navShow: "展開選單"
     }
 };
 
