@@ -177,6 +177,10 @@ function setLanguage(language) {
         updateNavTitles();
     }
 
+    if (typeof IMSChat !== "undefined") {
+        IMSChat.setLanguage(language);
+    }
+
     lookupHooks.forEach(function(hook) { hook(); });
     languageHooks.forEach(function(hook) { hook(); });
 }
@@ -451,8 +455,8 @@ function hideSystem() {
     menuButton.hidden = true;
     document.body.classList.remove("app-on");
     setNavOpen(false);
-    if (typeof imsChat !== "undefined") {
-        imsChat.hide();
+    if (typeof IMSChat !== "undefined") {
+        IMSChat.unmount();
     }
     document.querySelectorAll(".view").forEach(function(view) {
         view.hidden = true;
@@ -591,8 +595,23 @@ async function showScreenFor(session) {
     byId("navGroupAdmin").hidden = !mainNav.querySelector("[data-needs]:not([hidden])");
     menuButton.hidden = false;
     document.body.classList.add("app-on");
-    if (typeof imsChat !== "undefined") {
-        imsChat.show();                    // the assistant bubble
+    // The IMS Assistant (chat widget, chat.js): the same widget the Portal uses
+    if (typeof IMSChat !== "undefined") {
+        IMSChat.mount({
+            endpoint: SUPABASE_URL + "/functions/v1/ims-assistant",
+            source: "ims",
+            lang: currentLanguage,
+            logo: "logo.png",
+            getToken: async function() {
+                const { data } = await supabaseClient.auth.getSession();
+                return data.session ? data.session.access_token : null;
+            },
+            onActionDone: function() {
+                if (currentView && viewLoaders[currentView]) {
+                    viewLoaders[currentView]();     // show the new status on the page too
+                }
+            }
+        });
     }
 
     await loadLookups();
