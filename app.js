@@ -451,6 +451,9 @@ function hideSystem() {
     menuButton.hidden = true;
     document.body.classList.remove("app-on");
     setNavOpen(false);
+    if (typeof imsChat !== "undefined") {
+        imsChat.hide();
+    }
     document.querySelectorAll(".view").forEach(function(view) {
         view.hidden = true;
     });
@@ -588,6 +591,9 @@ async function showScreenFor(session) {
     byId("navGroupAdmin").hidden = !mainNav.querySelector("[data-needs]:not([hidden])");
     menuButton.hidden = false;
     document.body.classList.add("app-on");
+    if (typeof imsChat !== "undefined") {
+        imsChat.show();                    // the assistant bubble
+    }
 
     await loadLookups();
 
